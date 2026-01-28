@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom Reward/Punishment Flashcards</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  margin: 0;
+  padding: 0;
+  color: white;
+}
+
+/* SEGMENT */
+.segment-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.segment-card {
+  background: linear-gradient(135deg, #38bdf8, #7dd3fc);
+  color: #022c44;
+  border-radius: 22px;
+  width: 260px;
+  height: 220px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.6rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  text-align: center;
+}
+
+/* FLASHCARD VIEW */
+.flashcard-container {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+}
+
+/* FLIP CARD */
+.flip-container {
+  perspective: 1200px;
+  margin-bottom: 50px;
+}
+
+.flip-card {
+  width: 340px;
+  height: 240px;
+  transition: transform 0.2s;
+}
+
+.flip-container:active .flip-card {
+  transform: scale(0.97);
+}
+
+.flip-inner {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  position: relative;
+}
+
+.flip-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  text-align: center;
+}
+
+/* FRONT */
+.front {
+  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+  color: #022c44;
+  box-shadow: 0 0 25px rgba(56,189,248,0.4);
+}
+
+/* BACK */
+.back {
+  background: linear-gradient(135deg, #86efac, #22c55e);
+  color: #064e3b;
+  transform: rotateY(180deg);
+  box-shadow: 0 0 25px rgba(34,197,94,0.4);
+}
+
+/* LABELS */
+.label {
+  font-size: 0.85rem;
+  font-weight: bold;
+  opacity: 0.9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ACCENT BAR */
+.accent {
+  height: 6px;
+  width: 60px;
+  border-radius: 999px;
+  margin: 6px auto 10px;
+}
+
+.front .accent { background: #0284c7; }
+.back .accent { background: #15803d; }
+
+/* CONTENT */
+.content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 500;
+  padding: 10px;
+}
+
+/* FOOTER */
+.footer {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+/* REWARD/PUNISHMENT */
+.reward, .punishment {
+  font-size: 0.7rem;
+  opacity: 0.8;
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* BUTTON */
+button {
+  padding: 12px 28px;
+  border: none;
+  border-radius: 14px;
+  background: #38bdf8;
+  color: #022c44;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+</style>
+</head>
+<body>
+
+<!-- STAGE -->
+<div id="segmentView" class="segment-grid">
+  <div class="segment-card" onclick="openSegment()">STAGE 3</div>
+</div>
+
+<!-- FLASHCARDS -->
+<div id="flashcardView" class="flashcard-container">
+  <div class="flip-container" onclick="handleTap()">
+    <div class="flip-card">
+      <div class="flip-inner" id="flipInner">
+
+        <!-- FRONT -->
+        <div class="flip-face front">
+          <div class="label">❓ QUESTION</div>
+          <div class="accent"></div>
+          <div class="content" id="frontText">Tap to show question</div>
+          <div class="footer">Tap to reveal answer</div>
+        </div>
+
+        <!-- BACK -->
+        <div class="flip-face back">
+          <div class="label">✅ ANSWER</div>
+          <div class="accent"></div>
+          <div class="content" id="backText"></div>
+          <div class="reward" id="rewardText"></div>
+          <div class="punishment" id="punishmentText"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <button onclick="goBack()">Back</button>
+</div>
+
+<script>
+// Cards array with reward and punishment
+const cards = [
+  {
+    front: "Which hormone is higher in the third trimester, estrogen or progesterone?",
+    back: "Estrogen is higher",
+    reward: "Correct: Move forward 2 steps immediately",
+    punishment: "Wrong: Move back 2 steps immediately"
+  },
+  {
+    front: "What triggers uterine contractions leading to birth?",
+    back: "Progesterone levels drop.",
+    reward: "Correct: Move forwards 1 step immediately",
+    punishment: "Wrong: Move back 1 step immediately"
+  },
+  {
+    front: "What's progesterone's role in the third trimester?",
+    back: "It maintains pregnancy and prepares the mother's body",
+    reward: "Correct: Rolls the dice again",
+    punishment: "Wrong: Return to the current stage checkpoint"
+  },
+  {
+    front: "What happens to the mother when progesterone is high?",
+    back: "Cervix mucus plugs/ placenta grows/ breasts and uterus enlarge.",
+    reward: "Correct: Jump forward to the nearest checkpoint",
+    punishment: "Wrong: Swap place with the player behind you"
+  },
+  {
+    front: "Why is estrogen highest at the end of the third trimester?",
+    back: "To prepare the uterus for labor",
+    reward: "Correct: Swap places with a player ahead of you",
+    punishment: "Wrong: Move back to the neares checkpoint"
+  },
+  {
+    front: "What is the effect for the secretion of estrogen in the third trimester?",
+    back: "Uterine wall development was stimulated",
+    reward: "Correct: GO to the last tile of the current stage",
+    punishment: "Wrong: skip one round"
+  },
+  {
+    front: "Progesterone and estrogen both plays a role in the third trimester which is?",
+    back: "Maintain pregnancy,maintain thickness of endometrium for embryonic development",
+    reward: "Correct: Move 2 steps forward",
+    punishment: "Wrong: Move 2 steps back"
+  },
+  {
+    front: "What does oxytocin acts as?",
+    back: "Hormone for childbirth to induce contraction",
+    reward: "Correct: Extra turn",
+    punishment: "Wrong: Skip next turn"
+  },
+  {
+    front: "What happens to hCG in the third trimester and what's the effect?",
+    back: "hCG level drops, corpus luteum degenerate",
+    reward: "Correct: Skip the next consequence tile",
+    punishment: "Wrong: The next player get bonus turn"
+  },
+  {
+    front: "Which hormones prepare breasts for lactation?",
+    back: "Prolactin and estrogen",
+    reward: "Correct: Can steal 1 reward from any player",
+    punishment: "Wrong: Choose a player,both of you move back 2 steps"
+  },
+];
+
+let lastIndex = -1;
+let showingQuestion = false;
+
+function openSegment() {
+  document.getElementById("segmentView").style.display = "none";
+  document.getElementById("flashcardView").style.display = "flex";
+  resetCard();
+}
+
+function resetCard() {
+  document.getElementById("frontText").innerText = "Tap to show question";
+  document.getElementById("backText").innerText = "";
+  document.getElementById("rewardText").innerText = "";
+  document.getElementById("punishmentText").innerText = "";
+  document.getElementById("flipInner").classList.remove("flipped");
+  showingQuestion = false;
+}
+
+function handleTap() {
+  const flip = document.getElementById("flipInner");
+  const rewardDiv = document.getElementById("rewardText");
+  const punishDiv = document.getElementById("punishmentText");
+
+  if (showingQuestion) {
+    flip.classList.add("flipped");
+    showingQuestion = false;
+
+    // Show the card's specific reward and punishment
+    rewardDiv.innerText = cards[lastIndex].reward;
+    punishDiv.innerText = cards[lastIndex].punishment;
+
+    return;
+  }
+
+  // Pick a new random question
+  let index;
+  do {
+    index = Math.floor(Math.random() * cards.length);
+  } while (index === lastIndex && cards.length > 1);
+
+  lastIndex = index;
+  document.getElementById("frontText").innerText = cards[index].front;
+  document.getElementById("backText").innerText = cards[index].back;
+  rewardDiv.innerText = "";
+  punishDiv.innerText = "";
+  flip.classList.remove("flipped");
+  showingQuestion = true;
+}
+
+function goBack() {
+  document.getElementById("flashcardView").style.display = "none";
+  document.getElementById("segmentView").style.display = "flex";
+}
+</script>
+
+</body>
+</html>  punishDiv.innerText = cards[lastIndex].punishment;
+
+    return;
+  }
+
+  // Pick a new random question
+  let index;
+  do {
+    index = Math.floor(Math.random() * cards.length);
+  } while (index === lastIndex && cards.length > 1);
+
+  lastIndex = index;
+  document.getElementById("frontText").innerText = cards[index].front;
+  document.getElementById("backText").innerText = cards[index].back;
+  rewardDiv.innerText = "";
+  punishDiv.innerText = "";
+  flip.classList.remove("flipped");
+  showingQuestion = true;
+}
+
+function goBack() {
+  document.getElementById("flashcardView").style.display = "none";
+  document.getElementById("segmentView").style.display = "flex";
+}
+</script>
+
+</body>
+</html>
